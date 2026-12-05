@@ -1,8 +1,8 @@
-const CACHE='life-rpg-winter-arc-v51';
+const CACHE='life-rpg-winter-arc-v52';
 const FILES=[
   './','./index.html',
   './styles.css','./styles.css?v=32',
-  './app.js','./app.js?v=44',
+  './app.js','./app.js?v=45',
   './manifest.webmanifest','./placeholder.svg','./icon.svg',
   './stage01_cutout.png','./stage02_cutout.png','./stage03_cutout.png',
   './stage04_cutout.png','./stage05_cutout.png','./stage06_cutout.png',
