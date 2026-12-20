@@ -1,7 +1,7 @@
 const DB_NAME='LIFE_RPG_WINTER_ARC_PWA',DB_VERSION=1,STORE='save',$=id=>document.getElementById(id),today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},uid=()=>crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`;
 let db,dietHistoryDate=today(),dietCalMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),habitHistoryDate=today(),habitCalMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),data={xp:0,coins:0,habits:[],habitLogs:{},rankHistory:[],highestRank:'IRON',workouts:[],meals:[],nutritionGoal:{calories:2000,mode:'grams',protein:150,carbs:200,fat:67,proteinRatio:30,carbsRatio:40,fatRatio:30},weightLogs:[],questClaims:{},weeklyMissions:{},weeklyMissionClaims:{},weightGoal:null,achievementUnlocks:[]},draft=[],calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 let pendingLevelUp=null,suppressLevelUp=true,pendingAchievementUnlocks=[],achievementFilter='all',jarvisMode='routine';
-const FOOD_PROXY_URL='https://fitlife-fatsecret.c8rt6njb87.workers.dev';let foodSearchTimers={},foodSearchSeq={};const RANKS=[{name:'IRON',min:1,max:10,metal:'#8996a5',deep:'#303b49'},{name:'BRONZE',min:11,max:20,metal:'#c18455',deep:'#573a2c'},{name:'SILVER',min:21,max:30,metal:'#d1dce7',deep:'#526276'},{name:'GOLD',min:31,max:40,metal:'#e6bd68',deep:'#705125'},{name:'PLATINUM',min:41,max:50,metal:'#b9d2df',deep:'#466275'},{name:'EMERALD',min:51,max:60,metal:'#55c39b',deep:'#174d42'},{name:'DIAMOND',min:61,max:70,metal:'#83d9f2',deep:'#245779'},{name:'MASTER',min:71,max:80,metal:'#b39af0',deep:'#45366d'},{name:'GRAND MASTER',min:81,max:90,metal:'#e5c27b',deep:'#63436f'},{name:'CHALLENGER',min:91,max:9999,metal:'#f07b72',deep:'#602d38'}];const rankForLevel=n=>RANKS.find(r=>n>=r.min&&n<=r.max)||RANKS[0];function rankEmblem(r){
+const FOOD_SEARCH_CACHE=new Map();let foodSearchTimers={},foodSearchSeq={};const RANKS=[{name:'IRON',min:1,max:10,metal:'#8996a5',deep:'#303b49'},{name:'BRONZE',min:11,max:20,metal:'#c18455',deep:'#573a2c'},{name:'SILVER',min:21,max:30,metal:'#d1dce7',deep:'#526276'},{name:'GOLD',min:31,max:40,metal:'#e6bd68',deep:'#705125'},{name:'PLATINUM',min:41,max:50,metal:'#b9d2df',deep:'#466275'},{name:'EMERALD',min:51,max:60,metal:'#55c39b',deep:'#174d42'},{name:'DIAMOND',min:61,max:70,metal:'#83d9f2',deep:'#245779'},{name:'MASTER',min:71,max:80,metal:'#b39af0',deep:'#45366d'},{name:'GRAND MASTER',min:81,max:90,metal:'#e5c27b',deep:'#63436f'},{name:'CHALLENGER',min:91,max:9999,metal:'#f07b72',deep:'#602d38'}];const rankForLevel=n=>RANKS.find(r=>n>=r.min&&n<=r.max)||RANKS[0];function rankEmblem(r){
  const key=r.name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),rankIndex=RANKS.indexOf(r);
  const halo=rankIndex>=7?'<circle cx="50" cy="56" r="47" fill="none" stroke="'+r.metal+'" stroke-opacity=".32" stroke-width="1.2" stroke-dasharray="2 4"/><circle cx="50" cy="56" r="43" fill="none" stroke="'+r.metal+'" stroke-opacity=".16" stroke-width="2"/>':'';
  const engraving=rankIndex>=2?'<g fill="none" stroke="'+r.metal+'" stroke-opacity=".72" stroke-width="1.2"><path d="M17 28 Q11 34 17 42 M83 28 Q89 34 83 42 M20 67 Q14 72 20 78 M80 67 Q86 72 80 78"/><path d="M13 54 L19 59 M87 54 L81 59"/></g>':'';
@@ -415,21 +415,21 @@ function extractMfdsFoods(payload){
  }
  return out.slice(0,20);
 }
-function extractFatSecret(payload){
- let list=payload?.foods?.food??payload?.foods??payload?.food??payload?.results??payload?.data??payload;
- if(list&& !Array.isArray(list))list=[list];
- return (Array.isArray(list)?list:[]).map(x=>normalizeFoodResult(x,'FatSecret')).filter(Boolean);
-}
-async function searchExternalFoods(query){
- const q=query.trim();if(q.length<2)return [];
+async function searchExternalFoods(query,onUpdate){
+ const q=query.trim(),key=q.toLocaleLowerCase('ko');
+ if(q.length<2)return [];
+ const cached=FOOD_SEARCH_CACHE.get(key);
+ if(cached&&Date.now()-cached.time<300000){onUpdate?.(cached.items,true);return cached.items}
  const jobs=[
-  fetch(FOOD_PROXY_URL+'/search?q='+encodeURIComponent(q)+'&region=KR&language=ko').then(r=>{if(!r.ok)throw Error('FatSecret '+r.status);return r.json()}).then(extractFatSecret).catch(()=>[]),
-  fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
+  fetch('https://fitlife-food-api.gusekqls208-design.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
   fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,brands,nutriments,serving_size').then(r=>{if(!r.ok)throw Error('OFF '+r.status);return r.json()}).then(j=>(j.products||[]).map(p=>normalizeFoodResult(p,'Open Food Facts')).filter(Boolean)).catch(()=>[])
  ];
- const groups=await Promise.all(jobs),seen=new Set(),out=[];
- for(const f of groups.flat()){const k=f.name.toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(f)}
- return out.slice(0,12);
+ let collected=[];
+ const merge=()=>{const seen=new Set();return collected.flat().filter(f=>{const k=f.name.toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true}).slice(0,20)};
+ await Promise.all(jobs.map(async job=>{collected.push(await job);onUpdate?.(merge(),false)}));
+ const items=merge();FOOD_SEARCH_CACHE.set(key,{time:Date.now(),items});
+ if(FOOD_SEARCH_CACHE.size>100)FOOD_SEARCH_CACHE.delete(FOOD_SEARCH_CACHE.keys().next().value);
+ onUpdate?.(items,true);return items;
 }
 function renderFoodOption(f,n,i){return '<button type="button" class="autocomplete-option food-option" data-food-select="'+n+':'+i+'"><strong>'+escapeDietText(f.name)+'</strong><small>'+displayDietNumber(f.baseAmount||100)+escapeDietText(f.unit||'g')+' 기준 · '+Math.round(f.calories)+' kcal · '+escapeDietText(f.source||'내 음식')+'</small></button>'}
 function renderFoodSuggestions(n){
@@ -440,15 +440,18 @@ function renderFoodSuggestions(n){
  clearTimeout(foodSearchTimers[n]);
  if(q.length<2){if(q.length===0)box.classList.add('hidden');return}
  const seq=(foodSearchSeq[n]||0)+1;foodSearchSeq[n]=seq;
- const status=document.createElement('div');status.className='food-search-status';status.textContent='외부 식품 데이터베이스 검색 중…';box.appendChild(status);
- foodSearchTimers[n]=setTimeout(async()=>{
-  const external=await searchExternalFoods(q);if(foodSearchSeq[n]!==seq||$('mealName'+n).value.trim()!==q)return;
-  const merged=local.map(f=>({...f,source:'내 음식'})),seen=new Set(merged.map(f=>f.name.toLowerCase()));
-  for(const f of external){const k=f.name.toLowerCase();if(!seen.has(k)){seen.add(k);merged.push(f)}}
-  box.dataset.foods=JSON.stringify(merged);
-  box.innerHTML=merged.map((f,i)=>renderFoodOption(f,n,i)).join('')+(external.length?'<div class="food-search-status">FatSecret · 식약처 · Open Food Facts 검색 결과</div>':'<div class="food-search-status">외부 검색 결과가 없어요. 직접 입력하거나 내 음식에서 등록할 수 있어요.</div>');
-  box.classList.remove('hidden');
- },350);
+ const status=document.createElement('div');status.className='food-search-status';status.textContent='식약처 · Open Food Facts 검색 중…';box.appendChild(status);
+ foodSearchTimers[n]=setTimeout(()=>{
+  const render=(external,complete)=>{
+   if(foodSearchSeq[n]!==seq||$('mealName'+n).value.trim()!==q)return;
+   const merged=local.map(f=>({...f,source:'내 음식'})),seen=new Set(merged.map(f=>f.name.toLocaleLowerCase('ko')));
+   for(const f of external){const k=f.name.toLocaleLowerCase('ko');if(!seen.has(k)){seen.add(k);merged.push(f)}}
+   box.dataset.foods=JSON.stringify(merged);
+   box.innerHTML=merged.map((f,i)=>renderFoodOption(f,n,i)).join('')+(complete?(external.length?'<div class="food-search-status">식약처 · Open Food Facts 검색 결과</div>':'<div class="food-search-status">외부 검색 결과가 없어요. 직접 입력하거나 내 음식에서 등록할 수 있어요.</div>'):'<div class="food-search-status">다른 데이터베이스도 검색 중…</div>');
+   box.classList.remove('hidden');
+  };
+  searchExternalFoods(q,render);
+ },180);
 }
 function setMealMacros(n,food,quantity){let ratio=(+quantity||0)/(+food.baseAmount||1);$('mealCal'+n).value=((+food.calories||0)*ratio).toFixed(1);$('mealCarb'+n).value=((+food.carbs||0)*ratio).toFixed(1);$('mealPro'+n).value=((+food.protein||0)*ratio).toFixed(1);$('mealFat'+n).value=((+food.fat||0)*ratio).toFixed(1)}
 function displayDietNumber(value){return String(Number((+value||0).toFixed(2)))}
