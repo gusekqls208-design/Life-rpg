@@ -434,7 +434,6 @@ function setMealMacros(n,food,quantity){let ratio=(+quantity||0)/(+food.baseAmou
 function displayDietNumber(value){return String(Number((+value||0).toFixed(2)))}
 function updateMealCalculated(n){let b=currentMealBase(n),q=+$('mealQuantity'+n).value||0,r=q/(b.baseAmount||1);$('mealCalculated'+n).textContent='섭취량 '+displayDietNumber(q)+' '+b.unit+' · '+displayDietNumber((b.calories*r)||0)+' kcal · C '+displayDietNumber((b.carbs*r)||0)+'g · P '+displayDietNumber((b.protein*r)||0)+'g · F '+displayDietNumber((b.fat*r)||0)+'g'}
 function currentMealBase(n){return {name:$('mealName'+n).value.trim(),calories:+$('mealBaseCal'+n).value||0,carbs:+$('mealBaseCarb'+n).value||0,protein:+$('mealBasePro'+n).value||0,fat:+$('mealBaseFat'+n).value||0,baseAmount:+$('mealBaseAmount'+n).value||1,unit:$('mealUnit'+n).value.trim()||'g'}}
-function renderFoodSuggestions(n){let input=$('mealName'+n),box=$('foodSuggestions'+n),matches=foodMatches(input.value);box.innerHTML=matches.map((m,i)=>`<button type="button" class="autocomplete-option food-option" data-food-select="${n}:${i}"><strong>${escapeDietText(m.name)}</strong><small>${m.baseAmount||1}${escapeDietText(m.unit||'회')} 기준 · ${Math.round(m.calories)} kcal</small></button>`).join('');box.classList.toggle('hidden',!matches.length);box.dataset.names=JSON.stringify(matches.map(m=>m.name))}
 
 function renderFoodLibrary(){
  const q=($('foodLibrarySearch')?.value||'').trim().toLowerCase(),foods=foodLibrary().filter(f=>!q||f.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
