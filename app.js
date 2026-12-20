@@ -396,6 +396,25 @@ function normalizeFoodResult(x,source){
  if(!calories&&!carbs&&!protein&&!fat)return null;
  return {name:(brand&&source==='Open Food Facts'?name+' · '+brand:name),calories,carbs,protein,fat,baseAmount:amount,unit,source,brand:String(brand||''),url:x.url||x.food_url||x.url||'',id:String(x.id||x.food_id||x.code||'')};
 }
+function extractMfdsFoods(payload){
+ const body=payload?.body??payload?.response?.body??payload;
+ let rows=body?.items?.item??body?.items??body?.item??[];
+ if(rows&&!Array.isArray(rows))rows=[rows];
+ const num=v=>{if(v===undefined||v===null||v==='')return 0;const z=Number(String(v).replace(/,/g,'').replace(/[g㎎mL]/gi,''));return Number.isFinite(z)?z:0};
+ const seen=new Set(),out=[];
+ for(const x of rows){
+  const name=String(x.FOOD_NM_KR||x.foodNm||'').trim();
+  const calories=num(x.AMT_NUM1),protein=num(x.AMT_NUM3),fat=num(x.AMT_NUM4),carbs=num(x.AMT_NUM6);
+  if(!name||(!calories&&!protein&&!fat&&!carbs))continue;
+  const basis=String(x.SERVING_SIZE||'100g'),basisNum=parseFloat(basis.replace(/,/g,''))||100;
+  const amountText=String(x.Z10500||'').trim(),servingAmount=parseFloat(amountText.replace(/,/g,''))||basisNum;
+  const brand=String(x.MAKER_NM||x.COMPANY_NM||x.companyNm||'').trim();
+  const key=[name,basis,calories,protein,fat,carbs].join('|');
+  if(seen.has(key))continue;seen.add(key);
+  out.push({name,calories,carbs,protein,fat,baseAmount:basisNum,unit:/ml/i.test(basis)?'ml':'g',source:'식약처',brand,url:'',id:String(x.FOOD_CD||x.foodCd||'')});
+ }
+ return out.slice(0,20);
+}
 function extractFatSecret(payload){
  let list=payload?.foods?.food??payload?.foods??payload?.food??payload?.results??payload?.data??payload;
  if(list&& !Array.isArray(list))list=[list];
@@ -405,6 +424,7 @@ async function searchExternalFoods(query){
  const q=query.trim();if(q.length<2)return [];
  const jobs=[
   fetch(FOOD_PROXY_URL+'/search?q='+encodeURIComponent(q)+'&region=KR&language=ko').then(r=>{if(!r.ok)throw Error('FatSecret '+r.status);return r.json()}).then(extractFatSecret).catch(()=>[]),
+  fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
   fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,brands,nutriments,serving_size').then(r=>{if(!r.ok)throw Error('OFF '+r.status);return r.json()}).then(j=>(j.products||[]).map(p=>normalizeFoodResult(p,'Open Food Facts')).filter(Boolean)).catch(()=>[])
  ];
  const groups=await Promise.all(jobs),seen=new Set(),out=[];
@@ -426,7 +446,7 @@ function renderFoodSuggestions(n){
   const merged=local.map(f=>({...f,source:'내 음식'})),seen=new Set(merged.map(f=>f.name.toLowerCase()));
   for(const f of external){const k=f.name.toLowerCase();if(!seen.has(k)){seen.add(k);merged.push(f)}}
   box.dataset.foods=JSON.stringify(merged);
-  box.innerHTML=merged.map((f,i)=>renderFoodOption(f,n,i)).join('')+(external.length?'<div class="food-search-status">FatSecret · Open Food Facts 검색 결과</div>':'<div class="food-search-status">외부 검색 결과가 없어요. 직접 입력하거나 내 음식에서 등록할 수 있어요.</div>');
+  box.innerHTML=merged.map((f,i)=>renderFoodOption(f,n,i)).join('')+(external.length?'<div class="food-search-status">FatSecret · 식약처 · Open Food Facts 검색 결과</div>':'<div class="food-search-status">외부 검색 결과가 없어요. 직접 입력하거나 내 음식에서 등록할 수 있어요.</div>');
   box.classList.remove('hidden');
  },350);
 }
