@@ -421,7 +421,7 @@ async function searchExternalFoods(query,onUpdate){
  const cached=FOOD_SEARCH_CACHE.get(key);
  if(cached&&Date.now()-cached.time<300000){onUpdate?.(cached.items,true);return cached.items}
  const jobs=[
-  fetch('https://fitlife-food-api.gusekqls208-design.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
+  fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
   fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,brands,nutriments,serving_size').then(r=>{if(!r.ok)throw Error('OFF '+r.status);return r.json()}).then(j=>(j.products||[]).map(p=>normalizeFoodResult(p,'Open Food Facts')).filter(Boolean)).catch(()=>[])
  ];
  let collected=[];
