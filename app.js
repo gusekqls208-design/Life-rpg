@@ -404,7 +404,7 @@ const BASIC_FOOD_DB=[
 {name:'달걀',aliases:['계란','생달걀'],calories:143,carbs:0.72,protein:12.56,fat:9.51},
 {name:'삶은 달걀',aliases:['삶은계란','삶은달걀'],calories:155,carbs:1.12,protein:12.58,fat:10.61},
 {name:'닭가슴살',aliases:['닭 가슴살','닭고기 가슴살'],calories:120,carbs:0,protein:23.1,fat:2.6},
-{name:'소고기 우둔살',aliases:['우둔살','소고기'],calories: redacted,carbs:0,protein:21.5,fat:5.0},
+{name:'소고기 우둔살',aliases:['우둔살','소고기'],calories:137,carbs:0,protein:21.5,fat:5.0},
 {name:'돼지고기 안심',aliases:['돼지고기','돼지안심'],calories:136,carbs:0,protein:21.0,fat:5.0},
 {name:'연어',aliases:['생연어'],calories:208,carbs:0,protein:20.4,fat:13.4},
 {name:'참치 살코기',aliases:['참치','참치회'],calories:132,carbs:0,protein:28.2,fat:1.3},
