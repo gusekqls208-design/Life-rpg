@@ -490,10 +490,30 @@ function renderFoodSuggestions(n){
  let items=local.map(f=>({...f,source:'내 음식',foodKind:'basic'}));
  const draw=(external,complete)=>{
   if(foodSearchSeq[n]!==seq||$('mealName'+n).value.trim()!==q)return;
-  const all=[...items,...external],seen=new Set();
-  for(const f of all){if(f.foodKind==='brand'||(f.source==='Open Food Facts'&&f.brand))f.foodKind='brand';else f.foodKind='basic'}
-  const basic=all.filter(f=>f.foodKind==='basic'),brands=all.filter(f=>f.foodKind==='brand');
-  const ordered=[...basic,...brands].filter(f=>{const k=(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true});
+  const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
+  const all=[...items,...external],seen=new Set(),unique=[];
+  for(const f of all){
+   if(f.foodKind==='brand'||(f.source==='Open Food Facts'&&f.brand))f.foodKind='brand';else f.foodKind='basic';
+   const k=(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko');
+   if(!seen.has(k)){seen.add(k);unique.push(f)}
+  }
+  const rankGroup=list=>{
+   const matched=list.map((f,index)=>{
+    const name=String(f.name||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+    const brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+    const exact=name===queryKey;
+    const prefix=name.startsWith(queryKey);
+    const brandMatch=brand.includes(queryKey);
+    const contains=name.includes(queryKey)||brandMatch;
+    return {f,index,exact,prefix,contains,score:exact?1000:prefix?800-Math.min(100,name.length-queryKey.length):brandMatch?300:contains?200-Math.min(100,name.indexOf(queryKey)):0};
+   }).filter(x=>x.contains);
+   const strong=matched.filter(x=>x.exact||x.prefix);
+   const chosen=strong.length?strong:matched;
+   return chosen.sort((x,y)=>y.score-x.score||x.index-y.index).map(x=>x.f);
+  };
+  const basic=rankGroup(unique.filter(f=>f.foodKind==='basic'));
+  const brands=rankGroup(unique.filter(f=>f.foodKind==='brand'));
+  const ordered=[...basic,...brands];
   box.dataset.foods=JSON.stringify(ordered);
   let html='',last='';
   ordered.forEach((f,i)=>{const section=f.foodKind==='brand'?'브랜드 제품':'기본 음식';if(section!==last){html+='<div class="food-search-status">'+section+'</div>';last=section}html+=renderFoodOption(f,n,i)});
