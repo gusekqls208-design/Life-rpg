@@ -437,14 +437,17 @@ function basicFoodMatches(query){
  .filter(f=>f.contains).sort((a,b)=>(b.match-a.match)||(b.prefix-a.prefix)).map(({match,prefix,contains,...f})=>({...f,baseAmount:100,unit:'g',source:'기본 음식 DB',foodKind:'basic',brand:'',id:'basic-'+f.name}));
 }
 function classifyFoodSearchItem(food,query){
- const name=String(food.name||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
- const q=String(query||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
- const category=String(food.category||'').toLocaleLowerCase('ko');
- const processedWords=/(피자|소시지|소세지|햄|베이컨|만두|볶음밥|핫도그|너겟|너겟류|치킨까스|돈까스|어묵|맛살|통조림|레토르트|즉석|냉동식품|가공육|스팸|햄버거|샌드위치|라면|과자|쿠키|빵류|시리얼|음료|주스|소스|드레싱|양념육|훈제|양념치킨)/.test(name+' '+category);
- if(food.foodKind==='brand'||food.source==='Open Food Facts'||processedWords)return 'brand';
- // 제조사가 붙은 식약처 제품은 일반 원재료가 아닌 제품으로 분류한다.
- if(food.source==='식약처'&&String(food.brand||'').trim())return 'brand';
- return 'basic';
+ const compact=v=>String(v||'').toLocaleLowerCase('ko').replace(/\s+/g,'').replace(/[()（）［］\[\]·,，]/g,'');
+ const name=compact(food.name),q=compact(query),category=String(food.category||'').toLocaleLowerCase('ko');
+ const processedWords=/(샐러드|마요네즈|마요|케첩|소스|드레싱|피자|소시지|소세지|햄|베이컨|만두|볶음밥|핫도그|너겟|치킨까스|돈까스|어묵|맛살|통조림|레토르트|즉석|냉동식품|가공육|스팸|햄버거|샌드위치|라면|과자|쿠키|빵류|시리얼|음료|주스|양념육|훈제|양념치킨|무침|조림|볶음밥|비빔|전골|찌개|탕류)/.test(name+' '+category);
+ if(food.source==='내 음식'||food.source==='기본 음식 DB')return 'basic';
+ if(food.source==='Open Food Facts'||food.foodKind==='brand'||processedWords)return 'brand';
+ // 식약처 결과는 검색어와 음식명이 정확히 일치하고 제조사/가공표시가 없을 때만 기본 식재료로 인정.
+ if(food.source==='식약처'){
+  if(String(food.brand||'').trim())return 'brand';
+  return name===q?'basic':'brand';
+ }
+ return food.foodKind==='basic'?'basic':'brand';
 }
 function extractMfdsFoods(payload){
  const body=payload?.body??payload?.response?.body??payload;
@@ -462,12 +465,12 @@ function extractMfdsFoods(payload){
   const brand=String(x.MAKER_NM||x.COMPANY_NM||x.companyNm||'').trim();
   const key=[name,basis,calories,protein,fat,carbs].join('|');
   if(seen.has(key))continue;seen.add(key);
-  out.push({name,calories,carbs,protein,fat,baseAmount:basisNum,unit:/ml/i.test(basis)?'ml':'g',source:'식약처',brand,foodKind:processed?'brand':'basic',url:'',id:String(x.FOOD_CD||x.foodCd||'')});
+  out.push({name,calories,carbs,protein,fat,baseAmount:basisNum,unit:/ml/i.test(basis)?'ml':'g',source:'식약처',brand,category,foodKind:processed?'brand':'basic',url:'',id:String(x.FOOD_CD||x.foodCd||'')});
  }
  return out;
 }
 async function searchExternalFoods(query,onUpdate){
- const q=query.trim(),key=q.toLocaleLowerCase('ko');
+ const q=query.trim(),key='food-v2:'+q.toLocaleLowerCase('ko');
  if(q.length<2)return [];
  const cached=FOOD_SEARCH_CACHE.get(key);
  if(cached&&Date.now()-cached.time<300000){onUpdate?.(cached.items,true);return cached.items}
