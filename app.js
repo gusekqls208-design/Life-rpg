@@ -429,8 +429,8 @@ const BASIC_FOOD_DB=[
 {name:'새우',aliases:[],calories:99,carbs:0.2,protein:24.0,fat:0.3}
 ];
 function basicFoodMatches(query){
- const q=query.toLocaleLowerCase('ko').replace(/\\s+/g,'');
- return BASIC_FOOD_DB.map(f=>{const names=[f.name,...(f.aliases||[])],match=names.some(x=>x.toLocaleLowerCase('ko').replace(/\\s+/g,'')===q),prefix=names.some(x=>x.toLocaleLowerCase('ko').replace(/\\s+/g,'').startsWith(q)),contains=names.some(x=>x.toLocaleLowerCase('ko').replace(/\\s+/g,'').includes(q));return {...f,match,prefix,contains}})
+ const q=query.toLocaleLowerCase('ko').replace(/\s+/g,'');
+ return BASIC_FOOD_DB.map(f=>{const names=[f.name,...(f.aliases||[])],match=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'')===q),prefix=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'').startsWith(q)),contains=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'').includes(q));return {...f,match,prefix,contains}})
  .filter(f=>f.contains).sort((a,b)=>(b.match-a.match)||(b.prefix-a.prefix)).map(({match,prefix,contains,...f})=>({...f,baseAmount:100,unit:'g',source:'기본 음식 DB',foodKind:'basic',brand:'',id:'basic-'+f.name}));
 }
 function extractMfdsFoods(payload){
@@ -464,10 +464,10 @@ async function searchExternalFoods(query,onUpdate){
  ];
  let collected=[];
  const merge=()=>{
-  const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
+  const queryKey=q.toLocaleLowerCase('ko').replace(/\s+/g,'');
   const candidates=[...collected.flat(),...basicFoodMatches(q)];
   const ranked=candidates.map((f,index)=>{
-   const name=String(f.name||'').toLocaleLowerCase('ko'),compact=name.replace(/\\s+/g,''),brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,''),isBrand=f.foodKind==='brand'||(f.source==='Open Food Facts'&&!!f.brand);
+   const name=String(f.name||'').toLocaleLowerCase('ko'),compact=name.replace(/\s+/g,''),brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\s+/g,''),isBrand=f.foodKind==='brand'||(f.source==='Open Food Facts'&&!!f.brand);
    const nameMatch=compact.includes(queryKey),brandMatch=!!brand&&brand.includes(queryKey);
    if(!nameMatch&&!brandMatch)return null;
    let score=0;
@@ -495,8 +495,8 @@ function renderFoodSuggestions(n){
   if(foodSearchSeq[n]!==seq||$('mealName'+n).value.trim()!==q)return;
   const all=[...items],seen=new Set(all.map(f=>(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko')));
   for(const f of external){const k=(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko');if(!seen.has(k)){seen.add(k);all.push(f)}}
-  const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
-  const isBrandQuery=all.some(f=>f.foodKind==='brand'&&((f.name+' '+(f.brand||'')).toLocaleLowerCase('ko').replace(/\\s+/g,'').includes(queryKey))&&String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,'').includes(queryKey));
+  const queryKey=q.toLocaleLowerCase('ko').replace(/\s+/g,'');
+  const isBrandQuery=all.some(f=>f.foodKind==='brand'&&((f.name+' '+(f.brand||'')).toLocaleLowerCase('ko').replace(/\s+/g,'').includes(queryKey))&&String(f.brand||'').toLocaleLowerCase('ko').replace(/\s+/g,'').includes(queryKey));
   const basic=all.filter(f=>f.foodKind!=='brand'),brands=all.filter(f=>f.foodKind==='brand');
   const ordered=isBrandQuery?[...brands,...basic]:[...basic,...brands];
   box.dataset.foods=JSON.stringify(ordered);
