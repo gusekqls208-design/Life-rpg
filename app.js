@@ -465,27 +465,36 @@ function extractMfdsFoods(payload){
  return out;
 }
 async function searchExternalFoods(query,onUpdate){
- const q=query.trim(),key='food-v3:'+q.toLocaleLowerCase('ko');
+ const q=query.trim(),key='food-v4:'+q.toLocaleLowerCase('ko');
  if(q.length<2)return [];
  const cached=FOOD_SEARCH_CACHE.get(key);
  if(cached&&Date.now()-cached.time<300000){onUpdate?.(cached.items,true);return cached.items}
- const jobs=[
-  fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
-  fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,brands,nutriments,serving_size').then(r=>{if(!r.ok)throw Error('OFF '+r.status);return r.json()}).then(j=>(j.products||[]).map(p=>normalizeFoodResult(p,'Open Food Facts')).filter(Boolean).map(f=>({...f,foodKind:'brand'}))).catch(()=>[])
- ];
+ // 여러 단어 검색은 전체 문구와 개별 핵심어를 각각 조회해 결과를 합친다.
+ const tokens=[...new Set(q.toLocaleLowerCase('ko').split(/\\s+/).map(x=>x.trim()).filter(x=>x.length>=2))].slice(0,4);
+ const queries=[...new Set([q,...tokens])];
+ const jobs=queries.flatMap(term=>[
+  fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(term)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
+  fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(term)+'&search_simple=1&action=process&json=1&page_size=30&fields=code,product_name,brands,nutriments,serving_size').then(r=>{if(!r.ok)throw Error('OFF '+r.status);return r.json()}).then(j=>(j.products||[]).map(p=>normalizeFoodResult(p,'Open Food Facts')).filter(Boolean).map(f=>({...f,foodKind:'brand'}))).catch(()=>[])
+ ]);
  let collected=[];
  const merge=()=>{
-  const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
-  const candidates=[...basicFoodMatches(q),...collected.flat()].map(f=>({...f,foodKind:classifyFoodSearchItem(f,q)}));
+  const candidates=[...tokens.flatMap(t=>basicFoodMatches(t)),...collected.flat()].map(f=>({...f,foodKind:classifyFoodSearchItem(f,q)}));
   const ranked=candidates.map((f,index)=>{
-   const name=String(f.name||'').toLocaleLowerCase('ko'),compact=name.replace(/\\s+/g,''),brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
-   const nameMatch=compact.includes(queryKey),brandMatch=!!brand&&brand.includes(queryKey);
-   if(!nameMatch&&!brandMatch)return null;
-   let score=compact===queryKey?1000:compact.startsWith(queryKey)?800-Math.min(100,compact.length-queryKey.length):brandMatch?700:500-Math.min(100,compact.indexOf(queryKey));
+   const name=String(f.name||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+   const brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+   const combined=name+' '+brand;
+   const compactQuery=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
+   const matchedTokens=tokens.filter(t=>(name+' '+brand).includes(t));
+   // 모든 검색어 토큰이 상품명 또는 브랜드명에 포함된 결과만 노출한다.
+   if(tokens.length>1&&matchedTokens.length!==tokens.length)return null;
+   if(tokens.length===1&&matchedTokens.length===0)return null;
+   const exact=name===compactQuery;
+   const prefix=name.startsWith(compactQuery);
+   const score=(matchedTokens.length*300)+(exact?1000:prefix?500:0)+(brand.includes(compactQuery)?200:0)-Math.min(100,name.length-compactQuery.length);
    return {f,index,score};
   }).filter(Boolean).sort((a,b)=>(a.f.foodKind==='brand')-(b.f.foodKind==='brand')||b.score-a.score||a.index-b.index);
   const seen=new Set();
-  return ranked.filter(x=>{const k=(x.f.name+'|'+(x.f.brand||'')+'|'+x.f.foodKind).toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true}).map(x=>x.f).slice(0,40);
+  return ranked.filter(x=>{const k=(x.f.name+'|'+(x.f.brand||'')+'|'+x.f.foodKind).toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true}).map(x=>x.f).slice(0,60);
  };
  await Promise.all(jobs.map(async job=>{collected.push(await job);onUpdate?.(merge(),false)}));
  const items=merge();FOOD_SEARCH_CACHE.set(key,{time:Date.now(),items});
