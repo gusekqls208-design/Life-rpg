@@ -461,32 +461,19 @@ async function searchExternalFoods(query,onUpdate){
  if(q.length<2)return [];
  const cached=FOOD_SEARCH_CACHE.get(key);
  if(cached&&Date.now()-cached.time<300000){onUpdate?.(cached.items,true);return cached.items}
- const jobs=[
-  fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()}).then(extractMfdsFoods).catch(()=>[]),
-  fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,brands,nutriments,serving_size').then(r=>{if(!r.ok)throw Error('OFF '+r.status);return r.json()}).then(j=>(j.products||[]).map(p=>normalizeFoodResult(p,'Open Food Facts')).filter(Boolean).map(f=>({...f,foodKind:f.brand?'brand':'basic'}))).catch(()=>[])
- ];
- let collected=[];
- const merge=()=>{
-  const queryKey=q.toLocaleLowerCase('ko').replace(/\s+/g,'');
-  const candidates=[...collected.flat(),...basicFoodMatches(q)];
-  const ranked=candidates.map((f,index)=>{
-   const name=String(f.name||'').toLocaleLowerCase('ko'),compact=name.replace(/\s+/g,''),brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\s+/g,''),isBrand=f.foodKind==='brand'||(f.source==='Open Food Facts'&&!!f.brand);
-   const nameMatch=compact.includes(queryKey),brandMatch=!!brand&&brand.includes(queryKey);
-   if(!nameMatch&&!brandMatch)return null;
-   let score=0;
-   if(compact===queryKey)score=1000;
-   else if(compact.startsWith(queryKey))score=800-Math.min(100,compact.length-queryKey.length);
-   else if(brandMatch)score=700;
-   else if(compact.includes(queryKey))score=500-Math.min(100,compact.indexOf(queryKey));
-   if(isBrand)score-=250;
-   if(f.source==='기본 음식 DB')score+=80;
-   return {f,index,score,isBrand};
-  }).filter(Boolean).sort((a,b)=>a.isBrand-b.isBrand||b.score-a.score||a.index-b.index);
-  const seen=new Set();
-  return ranked.filter(x=>{const k=(x.f.name+'|'+(x.f.brand||'')).toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true}).map(x=>x.f).slice(0,20);
- };
- await Promise.all(jobs.map(async job=>{collected.push(await job);onUpdate?.(merge(),false)}));
- const items=merge();FOOD_SEARCH_CACHE.set(key,{time:Date.now(),items});
+ const job=fetch('https://fitlife-food-api.gusekqls208.workers.dev/?q='+encodeURIComponent(q))
+  .then(r=>{if(!r.ok)throw Error('식약처 '+r.status);return r.json()})
+  .then(extractMfdsFoods).catch(()=>[]);
+ const rows=await job;
+ const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
+ const ranked=rows.filter(f=>f.foodKind!=='brand').map((f,index)=>{
+  const name=String(f.name||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+  if(!name.includes(queryKey))return null;
+  const score=name===queryKey?1000:name.startsWith(queryKey)?800-Math.min(100,name.length-queryKey.length):500-Math.min(100,name.indexOf(queryKey));
+  return {f,index,score};
+ }).filter(Boolean).sort((a,b)=>b.score-a.score||a.index-b.index);
+ const seen=new Set(),items=ranked.filter(x=>{const k=String(x.f.name||'').toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true}).map(x=>({...x.f,brand:'',foodKind:'basic'})).slice(0,30);
+ FOOD_SEARCH_CACHE.set(key,{time:Date.now(),items});
  if(FOOD_SEARCH_CACHE.size>100)FOOD_SEARCH_CACHE.delete(FOOD_SEARCH_CACHE.keys().next().value);
  onUpdate?.(items,true);return items;
 }
@@ -496,16 +483,12 @@ function renderFoodSuggestions(n){
  let items=local.map(f=>({...f,source:'내 음식',foodKind:'basic'}));
  const draw=(external,complete)=>{
   if(foodSearchSeq[n]!==seq||$('mealName'+n).value.trim()!==q)return;
-  const all=[...items],seen=new Set(all.map(f=>(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko')));
-  for(const f of external){const k=(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko');if(!seen.has(k)){seen.add(k);all.push(f)}}
-  const queryKey=q.toLocaleLowerCase('ko').replace(/\s+/g,'');
-  const isBrandQuery=all.some(f=>f.foodKind==='brand'&&((f.name+' '+(f.brand||'')).toLocaleLowerCase('ko').replace(/\s+/g,'').includes(queryKey))&&String(f.brand||'').toLocaleLowerCase('ko').replace(/\s+/g,'').includes(queryKey));
-  const basic=all.filter(f=>f.foodKind!=='brand'),brands=all.filter(f=>f.foodKind==='brand');
-  const ordered=isBrandQuery?[...brands,...basic]:[...basic,...brands];
+  const all=[...items,...external.filter(f=>f.foodKind!=='brand')],seen=new Set();
+  const ordered=all.filter(f=>{const k=String(f.name||'').toLocaleLowerCase('ko');if(seen.has(k))return false;seen.add(k);return true});
   box.dataset.foods=JSON.stringify(ordered);
   let html='',last='';
   ordered.forEach((f,i)=>{const section=f.foodKind==='brand'?'브랜드 제품':'기본 음식';if(section!==last){html+='<div class="food-search-status">'+section+'</div>';last=section}html+=renderFoodOption(f,n,i)});
-  html+=complete?(ordered.length?'<div class="food-search-status">식약처 · Open Food Facts · 기본 음식 DB 검색 결과</div>':'<div class="food-search-status">검색 결과가 없어요. 직접 입력하거나 내 음식에서 등록할 수 있어요.</div>'):'<div class="food-search-status">다른 데이터베이스도 검색 중…</div>';
+  html+=complete?(ordered.length?'<div class="food-search-status">식약처 기본 음식 검색 결과</div>':'<div class="food-search-status">검색 결과가 없어요. 직접 입력하거나 내 음식에서 등록할 수 있어요.</div>'):'<div class="food-search-status">다른 데이터베이스도 검색 중…</div>';
   box.innerHTML=html;box.classList.toggle('hidden',!q);
  };
  clearTimeout(foodSearchTimers[n]);
