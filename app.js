@@ -436,6 +436,16 @@ function basicFoodMatches(query){
  return BASIC_FOOD_DB.map(f=>{const names=[f.name,...(f.aliases||[])],match=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'')===q),prefix=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'').startsWith(q)),contains=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'').includes(q));return {...f,match,prefix,contains}})
  .filter(f=>f.contains).sort((a,b)=>(b.match-a.match)||(b.prefix-a.prefix)).map(({match,prefix,contains,...f})=>({...f,baseAmount:100,unit:'g',source:'기본 음식 DB',foodKind:'basic',brand:'',id:'basic-'+f.name}));
 }
+function classifyFoodSearchItem(food,query){
+ const name=String(food.name||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+ const q=String(query||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
+ const category=String(food.category||'').toLocaleLowerCase('ko');
+ const processedWords=/(피자|소시지|소세지|햄|베이컨|만두|볶음밥|핫도그|너겟|너겟류|치킨까스|돈까스|어묵|맛살|통조림|레토르트|즉석|냉동식품|가공육|스팸|햄버거|샌드위치|라면|과자|쿠키|빵류|시리얼|음료|주스|소스|드레싱|양념육|훈제|양념치킨)/.test(name+' '+category);
+ if(food.foodKind==='brand'||food.source==='Open Food Facts'||processedWords)return 'brand';
+ // 제조사가 붙은 식약처 제품은 일반 원재료가 아닌 제품으로 분류한다.
+ if(food.source==='식약처'&&String(food.brand||'').trim())return 'brand';
+ return 'basic';
+}
 function extractMfdsFoods(payload){
  const body=payload?.body??payload?.response?.body??payload;
  let rows=body?.items?.item??body?.items??body?.item??[];
@@ -448,7 +458,7 @@ function extractMfdsFoods(payload){
   if(!name||(!calories&&!protein&&!fat&&!carbs))continue;
   const basis=String(x.SERVING_SIZE||'100g'),basisNum=parseFloat(basis.replace(/,/g,''))||100;
   const category=[x.FOOD_CAT1_NM,x.FOOD_CAT2_NM,x.FOOD_CAT3_NM,x.FOOD_TYPE_NM,x.DESC_KOR].filter(Boolean).join(' ');
-  const processed=/(가공식품|가공식품류|시판제품|제품류|즉석식품)/.test(category);
+  const processed=/(가공식품|가공식품류|시판제품|제품류|즉석식품|가공|조리식품)/.test(category)||/(피자|소시지|소세지|햄|베이컨|만두|볶음밥|핫도그|너겟|어묵|맛살|통조림|레토르트|과자|쿠키|시리얼|음료|주스|양념육|훈제)/.test(name);
   const brand=String(x.MAKER_NM||x.COMPANY_NM||x.companyNm||'').trim();
   const key=[name,basis,calories,protein,fat,carbs].join('|');
   if(seen.has(key))continue;seen.add(key);
@@ -468,7 +478,7 @@ async function searchExternalFoods(query,onUpdate){
  let collected=[];
  const merge=()=>{
   const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
-  const candidates=[...basicFoodMatches(q),...collected.flat()].map(f=>({...f,foodKind:f.foodKind==='brand'||(f.source==='Open Food Facts'&&!!f.brand)?'brand':'basic'}));
+  const candidates=[...basicFoodMatches(q),...collected.flat()].map(f=>({...f,foodKind:classifyFoodSearchItem(f,q)}));
   const ranked=candidates.map((f,index)=>{
    const name=String(f.name||'').toLocaleLowerCase('ko'),compact=name.replace(/\\s+/g,''),brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
    const nameMatch=compact.includes(queryKey),brandMatch=!!brand&&brand.includes(queryKey);
@@ -493,7 +503,7 @@ function renderFoodSuggestions(n){
   const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
   const all=[...items,...external],seen=new Set(),unique=[];
   for(const f of all){
-   if(f.foodKind==='brand'||(f.source==='Open Food Facts'&&f.brand))f.foodKind='brand';else f.foodKind='basic';
+   f.foodKind=classifyFoodSearchItem(f,q);
    const k=(f.name+'|'+(f.brand||'')).toLocaleLowerCase('ko');
    if(!seen.has(k)){seen.add(k);unique.push(f)}
   }
