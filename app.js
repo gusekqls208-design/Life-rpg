@@ -468,7 +468,7 @@ async function searchExternalFoods(query,onUpdate){
  let collected=[];
  const merge=()=>{
   const queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
-  const candidates=collected.flat().map(f=>({...f,foodKind:f.foodKind==='brand'||(f.source==='Open Food Facts'&&!!f.brand)?'brand':'basic'}));
+  const candidates=[...basicFoodMatches(q),...collected.flat()].map(f=>({...f,foodKind:f.foodKind==='brand'||(f.source==='Open Food Facts'&&!!f.brand)?'brand':'basic'}));
   const ranked=candidates.map((f,index)=>{
    const name=String(f.name||'').toLocaleLowerCase('ko'),compact=name.replace(/\\s+/g,''),brand=String(f.brand||'').toLocaleLowerCase('ko').replace(/\\s+/g,'');
    const nameMatch=compact.includes(queryKey),brandMatch=!!brand&&brand.includes(queryKey);
