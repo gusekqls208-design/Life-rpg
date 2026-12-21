@@ -425,6 +425,9 @@ const BASIC_FOOD_DB=[
 {name:'식빵',aliases:['빵'],calories:265,carbs:49.0,protein:9.0,fat:3.2},
 {name:'파스타면',aliases:['스파게티면','건면 파스타'],calories:371,carbs:74.7,protein:13.0,fat:1.5},
 {name:'김치',aliases:['배추김치'],calories:15,carbs:2.4,protein:1.1,fat:0.5},
+{name:'김치찌개',aliases:['김치 찌개'],calories:61,carbs:2.98,protein:3.77,fat:3.75},
+{name:'된장찌개',aliases:['된장 찌개'],calories:46,carbs:4.44,protein:3.38,fat:1.63},
+{name:'비빔밥',aliases:[],calories:142,carbs:22.5,protein:4.47,fat:3.81},
 {name:'고등어',aliases:[],calories:205,carbs:0,protein:19.0,fat:13.9},
 {name:'새우',aliases:[],calories:99,carbs:0.2,protein:24.0,fat:0.3}
 ];
