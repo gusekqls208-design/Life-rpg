@@ -426,9 +426,9 @@ async function searchExternalFoods(query,onUpdate){
  ];
  let collected=[];
  const merge=()=>{
-  const seen=new Set(),queryKey=q.toLocaleLowerCase('ko').replace(/\\s+/g,'');
+  const seen=new Set(),queryKey=q.toLocaleLowerCase('ko').replace(/\s+/g,'');
   const blocked=/(도넛|도너츠|빵|케이크|쿠키|과자|아이스크림|초콜릿|초코바|시리얼|라떼|커피|음료|소스|분말|캔디|사탕)/;
-  const ranked=collected.flat().map((f,index)=>{const name=f.name.toLocaleLowerCase('ko'),compact=name.replace(/\\s+/g,'');let score=0;
+  const ranked=collected.flat().map((f,index)=>{const name=f.name.toLocaleLowerCase('ko'),compact=name.replace(/\s+/g,'');let score=0;
    if(compact===queryKey)score=100;
    else if(name.startsWith(q.toLocaleLowerCase('ko')))score=80;
    else if(compact.startsWith(queryKey))score=70;
