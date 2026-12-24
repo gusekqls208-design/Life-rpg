@@ -95,12 +95,6 @@ makeAchievement('streak07','HABIT','SEVEN DAY STREAK','7일의 약속','하나�
 makeAchievement('streak14','HABIT','TWO WEEK STREAK','흔들림 없는 2주','하나의 습관을 14일 연속 완료','silver','🌿',s=>s.habitStreak>=14),
 makeAchievement('streak30','HABIT','MONTH OF DISCIPLINE','한 달의 루틴','하나의 습관을 30일 연속 완료','gold','🌳',s=>s.habitStreak>=30),
 makeAchievement('streak100','HABIT','HABIT LEGEND','습관의 전설','하나의 습관을 100일 연속 완료','legendary','🌟',s=>s.habitStreak>=100),
-makeAchievement('diet01','DIET','FIRST BITE','첫 식단 기록','첫 식사 기록 완료','bronze','🍽',s=>s.meals>=1),
-makeAchievement('diet50','DIET','FUEL TRACKER','영양 기록가','식사 기록 50개 달성','bronze','🥗',s=>s.meals>=50),
-makeAchievement('diet100','DIET','NUTRITION PRO','영양 전문가','식사 기록 100개 달성','silver','🥑',s=>s.meals>=100),
-makeAchievement('diet300','DIET','MASTER OF FUEL','완벽한 연료 관리','식사 기록 300개 달성','gold','🍱',s=>s.meals>=300),
-makeAchievement('protein07','DIET','PROTEIN WEEK','단백질 챌린저','하루 단백질 목표 7일 달성','silver','🥩',s=>s.proteinDays>=7),
-makeAchievement('protein30','DIET','PROTEIN ELITE','단백질 엘리트','하루 단백질 목표 30일 달성','platinum','💪',s=>s.proteinDays>=30),
 makeAchievement('bulkStart','BULK & CUT','BULK INITIATED','벌크업 여정','벌크업 목표 설정','bronze','⬆',s=>s.goalMode==='bulk'),
 makeAchievement('bulk02','BULK & CUT','BULK BUILDER','매스 업','벌크업 시작 체중보다 2kg 증가','silver','🦬',s=>s.goalMode==='bulk'&&s.goalDelta>=2),
 makeAchievement('bulkGoal','BULK & CUT','BULK MASTER','벌크업 마스터','설정한 벌크업 목표 체중 달성','gold','🏆',s=>s.goalMode==='bulk'&&s.goalReached),
@@ -110,8 +104,8 @@ makeAchievement('cutGoal','BULK & CUT','CUTTING ACE','커팅 에이스','설정�
 makeAchievement('quest01','SPECIAL','QUEST ACCEPTED','모험의 시작','일일 퀘스트 첫 완료','bronze','📜',s=>s.questDays>=1),
 makeAchievement('quest30','SPECIAL','QUEST ADDICT','퀘스트 러너','일일 퀘스트 완료일 30일 달성','silver','🗺',s=>s.questDays>=30),
 makeAchievement('quest100','SPECIAL','QUEST MASTER','퀘스트 마스터','일일 퀘스트 완료일 100일 달성','gold','⚔',s=>s.questDays>=100),
-makeAchievement('perfect01','SPECIAL','PERFECT DAY','완벽한 하루','하루의 일일 퀘스트 4개 모두 완료','silver','🌠',s=>s.perfectQuestDays>=1),
-makeAchievement('perfect07','SPECIAL','PERFECT WEEK','완벽한 한 주','일일 퀘스트 4개를 모두 완료한 날 7일 달성','platinum','✨',s=>s.perfectQuestDays>=7),
+makeAchievement('perfect01','SPECIAL','PERFECT DAY','완벽한 하루','하루의 일일 퀘스트 3개 모두 완료','silver','🌠',s=>s.perfectQuestDays>=1),
+makeAchievement('perfect07','SPECIAL','PERFECT WEEK','완벽한 한 주','일일 퀘스트 3개를 모두 완료한 날 7일 달성','platinum','✨',s=>s.perfectQuestDays>=7),
 makeAchievement('weekly10','SPECIAL','WEEKLY CHAMPION','주간 미션 챔피언','주간 미션 10개 완료','gold','🏅',s=>s.weeklyMissions>=10)
 ];
 function achievementStats(){
@@ -124,8 +118,6 @@ function achievementStats(){
   for(const d of dates){run=prev&&shiftDate(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d}
   habitStreak=Math.max(habitStreak,best);
  }
- const proteinByDay={};for(const m of data.meals||[])proteinByDay[m.date]=(proteinByDay[m.date]||0)+(+m.protein||0);
- const proteinDays=Object.values(proteinByDay).filter(v=>v>=goal().protein).length;
  let lift={squat:0,bench:0,deadlift:0};
  for(const w of data.workouts||[])for(const ex of w.exercises||[]){
   const key=liftKey(ex.name);
@@ -137,9 +129,9 @@ function achievementStats(){
  const goalDelta=goalData&&start&&current?current-start:0;
  const goalReached=!!(goalData&&target&&current&&(goalData.mode==='bulk'?current>=target:current<=target));
  const claims=data.questClaims||{},questDays=Object.values(claims).filter(day=>Object.values(day||{}).some(Boolean)).length;
- const perfectQuestDays=Object.values(claims).filter(day=>['strength','nutrition','cardio','consistency'].every(k=>day?.[k])).length;
+ const perfectQuestDays=Object.values(claims).filter(day=>['strength','cardio','consistency'].every(k=>day?.[k])).length;
  const weeklyMissions=Object.values(data.weeklyMissionClaims||{}).reduce((n,week)=>n+Object.values(week||{}).filter(Boolean).length,0);
- return {level:level(),workoutDays,meals:(data.meals||[]).length,habitDone,habitStreak,proteinDays,liftTotal:lift.squat+lift.bench+lift.deadlift,goalMode:goalData?.mode||'',goalDelta,goalReached,questDays,perfectQuestDays,weeklyMissions};
+ return {level:level(),workoutDays,habitDone,habitStreak,liftTotal:lift.squat+lift.bench+lift.deadlift,goalMode:goalData?.mode||'',goalDelta,goalReached,questDays,perfectQuestDays,weeklyMissions};
 }
 function evaluateAchievements(){
  data.achievementUnlocks??=[];
@@ -207,7 +199,7 @@ function goal(){return {...{calories:2000,mode:'grams',protein:150,carbs:200,fat
 function targetGrams(){let g=goal();return {carbs:g.calories*g.carbsRatio/400,protein:g.calories*g.proteinRatio/400,fat:g.calories*g.fatRatio/900}}
 function normalizeWorkouts(rows){let map=new Map();for(let w of rows||[]){let k=w.date+'|'+w.type;if(Array.isArray(w.exercises)){if(!map.has(k))map.set(k,{...w,exercises:w.exercises});else map.get(k).exercises.push(...w.exercises);continue}if(!map.has(k))map.set(k,{id:uid(),date:w.date,type:w.type,exercises:[],xpAwarded:0});let g=map.get(k),sets=w.setDetails?.length?w.setDetails:[{weight:+w.weight||0,reps:+w.reps||0}];g.exercises.push({id:w.id||uid(),name:w.exercise||w.type,sets:w.type==='CARDIO'?[]:sets,minutes:+w.minutes||0});g.xpAwarded=(g.xpAwarded||0)+1}return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date))}
 function todayWorkouts(){return data.workouts.filter(w=>w.date===today())}function todayMeals(){return data.meals.filter(m=>m.date===today())}
-function quests(){let ws=todayWorkouts(),ms=todayMeals(),s=ws.some(w=>w.type!=='CARDIO'),c=ws.some(w=>w.type==='CARDIO'),n=ms.length>0;return [{id:'strength',title:'근력 운동',desc:'PUSH, PULL, LEGS 중 하나를 완료하세요.',xp:20,ok:s},{id:'nutrition',title:'식단 기록',desc:'오늘 먹은 식사를 한 끼 이상 기록하세요.',xp:10,ok:n},{id:'cardio',title:'유산소 운동',desc:'유산소 운동을 한 번 완료하세요.',xp:15,ok:c},{id:'consistency',title:'완벽한 하루',desc:'근력 운동과 식단, 유산소를 모두 기록하세요.',xp:25,ok:s&&n&&c}]}
+function quests(){let ws=todayWorkouts(),s=ws.some(w=>w.type!=='CARDIO'),c=ws.some(w=>w.type==='CARDIO');return [{id:'strength',title:'근력 운동',desc:'PUSH, PULL, LEGS 중 하나를 완료하세요.',xp:20,ok:s},{id:'cardio',title:'유산소 운동',desc:'유산소 운동을 한 번 완료하세요.',xp:15,ok:c},{id:'consistency',title:'완벽한 하루',desc:'근력 운동과 유산소 운동을 모두 완료하세요.',xp:25,ok:s&&c}]}
 function showXPGain(amount,label='XP EARNED'){if(!amount)return;let el=$('xpGainToast');if(!el)return;el.innerHTML=`<span>🔥</span><strong>+${amount} XP</strong><small>${label}</small>`;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(window.__xpToastTimer);window.__xpToastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
 async function rewardQuests(notify=true){let k=today(),earned=0;data.questClaims[k]??={};for(let q of quests())if(q.ok&&!data.questClaims[k][q.id]){grantXP(q.xp);earned+=q.xp;data.questClaims[k][q.id]=true}await writeSave();if(notify&&earned)showXPGain(earned,'QUEST CLEARED')}
 
@@ -215,47 +207,27 @@ let reportMode='week',reportOffset=0;
 const isoDate=d=>{let x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
 function shiftDate(date,days){let d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return isoDate(d)}
 function weekStart(date){let d=new Date(date+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDate(d)}
-function rangeDates(start,end){return {start,end,workouts:data.workouts.filter(w=>w.date>=start&&w.date<=end),meals:data.meals.filter(m=>m.date>=start&&m.date<=end),weights:data.weightLogs.filter(w=>w.date>=start&&w.date<=end)}}
+function rangeDates(start,end){return {start,end,workouts:data.workouts.filter(w=>w.date>=start&&w.date<=end),weights:data.weightLogs.filter(w=>w.date>=start&&w.date<=end)}}
 function getWeeklyMissionSet(){
  const key=weekStart(today());data.weeklyMissions??={};data.weeklyMissionClaims??={};
  let missions=data.weeklyMissions[key];
  if(!missions){
-  const prevEnd=shiftDate(key,-1),prevStart=shiftDate(key,-7),prev=rangeDates(prevStart,prevEnd),g=goal();
+  const prevEnd=shiftDate(key,-1),prevStart=shiftDate(key,-7),prev=rangeDates(prevStart,prevEnd);
   const strengthDays=new Set(prev.workouts.filter(w=>w.type!=='CARDIO').map(w=>w.date)).size;
   const cardioDays=new Set(prev.workouts.filter(w=>w.type==='CARDIO').map(w=>w.date)).size;
-  const proteinByDay={};prev.meals.forEach(m=>proteinByDay[m.date]=(proteinByDay[m.date]||0)+(+m.protein||0));
-  const proteinGoalDays=Object.values(proteinByDay).filter(v=>v>=g.protein).length;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  missions=[
-   {id:'strength',type:'strength',title:'근력 루틴 만들기',desc:'이번 주 근력 운동을 꾸준히 완료하세요.',target:clamp(strengthDays?strengthDays+1:3,2,5),reward:35},
-   {id:'cardio',type:'cardio',title:'심폐 지구력 키우기',desc:'이번 주 유산소 운동을 실천하세요.',target:clamp(cardioDays?cardioDays+1:1,1,3),reward:25},
-   {id:'protein',type:'protein',title:'단백질 챙기기',desc:'하루 단백질 목표를 달성하세요.',target:clamp(proteinGoalDays?proteinGoalDays+1:4,3,6),reward:30}
-  ];
+  missions=[{id:'strength',type:'strength',title:'근력 루틴 만들기',desc:'이번 주 근력 운동을 꾸준히 완료하세요.',target:clamp(strengthDays?strengthDays+1:3,2,5),reward:35},{id:'cardio',type:'cardio',title:'심폐 지구력 키우기',desc:'이번 주 유산소 운동을 실천하세요.',target:clamp(cardioDays?cardioDays+1:1,1,3),reward:25}];
  }
- const localized={
-  strength:['근력 루틴 만들기','이번 주 근력 운동을 꾸준히 완료하세요.'],
-  cardio:['심폐 지구력 키우기','이번 주 유산소 운동을 실천하세요.'],
-  protein:['단백질 챙기기','하루 단백질 목표를 달성하세요.']
- };
- for(const m of missions){
-  const key=[m.id,m.type,m.title,m.desc].filter(Boolean).join(' ').toLowerCase();
-  let l=localized[m.id]||localized[m.type];
-  if(!l&&/strength|weight|근력|웨이트/.test(key))l=localized.strength;
-  if(!l&&/cardio|running|유산소|심폐/.test(key))l=localized.cardio;
-  if(!l&&/protein|nutrition|diet|meal|단백질|식단/.test(key))l=localized.protein;
-  // 예전 저장 데이터에 남아 있는 영문 미션도 화면에는 한국어로 표시합니다.
-  if(!l&&/[a-z]/i.test((m.title||'')+' '+(m.desc||'')))l=['이번 주 성장 미션','이번 주 운동과 식단 목표를 꾸준히 실천하세요.'];
-  if(l){m.title=l[0];m.desc=l[1]}
- }
- missions=missions.filter(m=>m.id!=='habit'&&m.type!=='habit');
+ missions=missions.filter(m=>m.id!=='habit'&&m.type!=='habit'&&m.id!=='protein'&&m.type!=='protein'&&!/nutrition|diet|meal|protein|식단|단백질/i.test([m.title,m.desc,m.id,m.type].join(' ')));
+ const localized={strength:['근력 루틴 만들기','이번 주 근력 운동을 꾸준히 완료하세요.'],cardio:['심폐 지구력 키우기','이번 주 유산소 운동을 실천하세요.']};
+ for(const m of missions){const l=localized[m.id]||localized[m.type];if(l){m.title=l[0];m.desc=l[1]}}
  data.weeklyMissions[key]=missions;return missions;
 }
 function missionProgress(m,start=weekStart(today()),end=shiftDate(weekStart(today()),6)){
  const rows=rangeDates(start,end);
  if(m.type==='strength')return new Set(rows.workouts.filter(w=>w.type!=='CARDIO').map(w=>w.date)).size;
  if(m.type==='cardio')return new Set(rows.workouts.filter(w=>w.type==='CARDIO').map(w=>w.date)).size;
- const byDay={};rows.meals.forEach(x=>byDay[x.date]=(byDay[x.date]||0)+(+x.protein||0));
- return Object.values(byDay).filter(v=>v>=goal().protein).length;
+ return 0;
 }
 async function claimWeeklyMissionRewards(){
  const key=weekStart(today()),missions=getWeeklyMissionSet();data.weeklyMissionClaims??={};data.weeklyMissionClaims[key]??={};let earned=0;
@@ -302,19 +274,14 @@ function renderJarvisAnalysis(){
  $('jarvisModeTabs').onclick=e=>{const b=e.target.closest('[data-jarvis-mode]');if(!b)return;jarvisMode=b.dataset.jarvisMode;renderJarvisAnalysis()};if($('jarvisDateCalendar'))$('jarvisDateCalendar').onclick=e=>{const b=e.target.closest('[data-jarvis-date]');if(b){jarvisSelectedDate=b.dataset.jarvisDate;jarvisCalMonth=new Date(+jarvisSelectedDate.slice(0,4),+jarvisSelectedDate.slice(5,7)-1,1);renderJarvisAnalysis();return}const month=e.target.closest('[data-jarvis-month]');if(month){jarvisCalMonth=new Date(jarvisCalMonth.getFullYear(),jarvisCalMonth.getMonth()+Number(month.dataset.jarvisMonth),1);renderJarvisAnalysis()}};if($('reportExercise'))$('reportExercise').onchange=renderJarvisAnalysis;
 }
 function reportMetrics(start,end){
-  const r=rangeDates(start,end);
-  const strength=new Set(r.workouts.filter(w=>w.type!=='CARDIO').map(w=>w.date)).size;
-  const cardio=new Set(r.workouts.filter(w=>w.type==='CARDIO').map(w=>w.date)).size;
-    const dayTotals={};r.meals.forEach(m=>{let d=dayTotals[m.date]??={cal:0,p:0};d.cal+=+m.calories||0;d.p+=+m.protein||0});
-  const logged=Object.values(dayTotals),avgCal=logged.length?logged.reduce((a,x)=>a+x.cal,0)/logged.length:0,avgProtein=logged.length?logged.reduce((a,x)=>a+x.p,0)/logged.length:0;
+  const r=rangeDates(start,end),strength=new Set(r.workouts.filter(w=>w.type!=='CARDIO').map(w=>w.date)).size,cardio=new Set(r.workouts.filter(w=>w.type==='CARDIO').map(w=>w.date)).size;
   const weights=r.weights.slice().sort((a,b)=>a.date.localeCompare(b.date)),weightChange=weights.length>1?weights.at(-1).weight-weights[0].weight:null;
-  const active=new Set([...r.workouts.map(w=>w.date),...r.meals.map(m=>m.date)].filter(Boolean));
-  let longest=0,run=0,previous=null;
+  const active=new Set(r.workouts.map(w=>w.date).filter(Boolean));let longest=0,run=0,previous=null;
   for(const date of [...active].sort()){run=previous&&shiftDate(previous,1)===date?run+1:1;longest=Math.max(longest,run);previous=date}
   const missionKeys=Object.keys(data.weeklyMissions||{}).filter(k=>k<=end&&shiftDate(k,6)>=start);
-  const missionTotal=missionKeys.reduce((n,k)=>n+(data.weeklyMissions[k]||[]).length,0);
-  const missionDone=missionKeys.reduce((n,k)=>n+Object.keys(data.weeklyMissionClaims?.[k]||{}).length,0);
-  const habits=habitStats(start,end);return {strength,cardio,avgCal,avgProtein,weightChange,activeDays:active.size,longest,missionTotal,missionDone,habitDone:habits.done,habitTotal:habits.total,habitRate:habits.rate};
+  const missionTotal=missionKeys.reduce((n,k)=>n+(data.weeklyMissions[k]||[]).filter(m=>!/nutrition|diet|meal|protein|식단|단백질/i.test([m.title,m.desc,m.id,m.type].join(' '))).length,0);
+  const missionDone=missionKeys.reduce((n,k)=>n+Object.keys(data.weeklyMissionClaims?.[k]||{}).filter(id=>id!=='protein').length,0);
+  const habits=habitStats(start,end);return {strength,cardio,weightChange,activeDays:active.size,longest,missionTotal,missionDone,habitDone:habits.done,habitTotal:habits.total,habitRate:habits.rate};
 }
 function reportComparison(id,current,previous,unit='',higherBetter=true,decimals=0){
  const el=$(id);if(current===null||previous===null||!Number.isFinite(current)||!Number.isFinite(previous)){el.className='report-compare report-neutral';el.textContent='이전 기록 없음';return}
@@ -342,7 +309,6 @@ function renderReport(){
  const label=reportMode==='week'?new Date(start+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'})+' – '+new Date(end+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'}):new Date(start+'T12:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long'});
  $('reportPeriodLabel').textContent=label;
  $('reportWorkoutDays').textContent=current.strength+'회';$('reportCardioDays').textContent=current.cardio+'회';
- $('reportAvgCalories').textContent=Math.round(current.avgCal).toLocaleString('ko-KR')+' kcal';$('reportAvgProtein').textContent=Math.round(current.avgProtein)+' g';
  $('reportActiveDays').textContent=current.longest+'일';$('reportBestStreak').textContent=current.activeDays+'일';
  $('reportMissionCount').textContent=current.missionTotal?current.missionDone+' / '+current.missionTotal+'개':'기록 없음';$('reportHabitRate').textContent=current.habitRate+'%';$('reportHabitCount').textContent=current.habitDone+' / '+current.habitTotal+'회 완료';$('reportHabitCard').dataset.start=start;$('reportHabitCard').dataset.end=end;
  const weight=current.weightChange;
@@ -354,14 +320,11 @@ function renderReport(){
  reportComparison('reportMissionCompare',current.missionDone,previous.missionDone,'개');
  if(weight!==null&&previous.weightChange!==null)reportComparison('reportWeightCompare',weight,previous.weightChange,' kg',false,1);
  else{const el=$('reportWeightCompare');el.className='report-compare report-neutral';el.textContent='체중 기록이 더 필요해요'}
- const g=goal();
- reportGoalComparison('reportCaloriesCompare',current.avgCal,previous.avgCal,g.calories,' kcal');
- reportGoalComparison('reportProteinCompare',current.avgProtein,previous.avgProtein,g.protein,' g');
  const diff=(a,b,label)=>a===b?label+' 변화 없음':label+(a>b?' '+(a-b)+'회 증가':' '+(b-a)+'회 감소');
  $('reportNarrative').textContent='이번 기간에는 웨이트 '+current.strength+'회, 유산소 '+current.cardio+'회 운동했어요. 총 '+current.activeDays+'일 활동했고, 최장 연속 활동은 '+current.longest+'일이에요. 이전 '+(reportMode==='week'?'주':'월')+'과 비교하면 '+diff(current.strength,previous.strength,'웨이트')+', '+diff(current.cardio,previous.cardio,'유산소')+'예요.';
 }
 function renderCharacterPreview(){const stages=[{file:1,from:1,to:9},{file:2,from:10,to:19},{file:3,from:20,to:29},{file:4,from:30,to:39},{file:6,from:40,to:49},{file:5,from:50,to:59},{file:7,from:60,to:69},{file:8,from:70,to:79},{file:9,from:80,to:89},{file:10,from:90,to:9999}],lv=level(),current=stages.findIndex(s=>lv>=s.from&&lv<=s.to);$('characterPreviewStages').innerHTML=stages.map((s,i)=>'<div class="character-stage '+(i===current?'current':'')+' '+(i<current?'unlocked':'future')+'"><img src="./stage'+String(s.file).padStart(2,'0')+'_cutout.png" alt="Stage '+String(s.file).padStart(2,'0')+'"><strong>'+((s.to===9999?'LV. 90+':'LV. '+s.from+'–'+s.to))+'</strong><small>'+(i===current?'CURRENT STAGE':i<current?'PREVIOUS FORM':'FUTURE EVOLUTION')+'</small></div>').join('')}
-function renderHome(){let lv=level();$('level').textContent=lv;renderRank();$('xpText').textContent=`${currentXP()} / 100 XP`;$('xpBar').style.width=`${currentXP()}%`;let stage=lv>=90?10:lv>=80?9:lv>=70?8:lv>=60?7:lv>=50?5:lv>=40?6:lv>=30?4:lv>=20?3:lv>=10?2:1;const stageFiles={1:'stage01_cutout.png',2:'stage02_cutout.png',3:'stage03_cutout.png',4:'stage04_cutout.png',5:'stage05_cutout.png',6:'stage06_cutout.png',7:'stage07_cutout.png',8:'stage08_cutout.png',9:'stage09_cutout.png',10:'stage10_cutout.png'};$('stageLabel').textContent=`STAGE ${String(stage).padStart(2,'0')}`;$('avatar').onerror=()=>$('avatar').src='./placeholder.svg';$('avatar').src='./'+stageFiles[stage];let ws=todayWorkouts(),ms=todayMeals(),types=[...new Set(ws.map(w=>w.type))],tot=ms.reduce((a,m)=>({cal:a.cal+m.calories,p:a.p+m.protein}),{cal:0,p:0});$('todayWorkoutTypes').innerHTML=types.length?`<span class="status-state completed">COMPLETED</span><span class="status-main">${types.join(' · ')}</span><small class="status-extra">${ws.length} SESSION${ws.length===1?'':'S'} LOGGED</small>`:`<span class="status-state pending">PENDING</span><span class="status-main">No session</span><small class="status-extra">Ready when you are</small>`;let g=goal();$('todayCalories').innerHTML='<span class="home-intake">'+Math.round(tot.cal)+'</span><small class="home-goal">/ '+Math.round(g.calories)+' kcal</small>';$('todayProtein').innerHTML='<span class="home-intake">'+Math.round(tot.p)+'</span><small class="home-goal">/ '+Math.round(g.protein)+' g</small>';$('quests').innerHTML=quests().map(q=>`<div class="quest ${q.ok?'done':''}"><div class="quest-mark">${q.ok?'🔥':'○'}</div><div class="quest-copy"><strong>${q.title}</strong><small>${q.desc}</small>${q.progress!==undefined?`<small class="quest-progress">${q.progress} / ${q.total} 완료</small>`:''}</div><span class="quest-reward">${q.ok?'완료':q.noBonus?'습관 보상 포함':'🔥 +'+q.xp+' XP'}</span></div>`).join('');renderWeight();renderActivityStreak();renderWeeklyMissions()}
+function renderHome(){let lv=level();$('level').textContent=lv;renderRank();$('xpText').textContent=`${currentXP()} / 100 XP`;$('xpBar').style.width=`${currentXP()}%`;let stage=lv>=90?10:lv>=80?9:lv>=70?8:lv>=60?7:lv>=50?5:lv>=40?6:lv>=30?4:lv>=20?3:lv>=10?2:1;const stageFiles={1:'stage01_cutout.png',2:'stage02_cutout.png',3:'stage03_cutout.png',4:'stage04_cutout.png',5:'stage05_cutout.png',6:'stage06_cutout.png',7:'stage07_cutout.png',8:'stage08_cutout.png',9:'stage09_cutout.png',10:'stage10_cutout.png'};$('stageLabel').textContent=`STAGE ${String(stage).padStart(2,'0')}`;$('avatar').onerror=()=>$('avatar').src='./placeholder.svg';$('avatar').src='./'+stageFiles[stage];let ws=todayWorkouts(),types=[...new Set(ws.map(w=>w.type))],habits=habitStats(today(),today());$('todayWorkoutTypes').innerHTML=types.length?`<span class="status-state completed">COMPLETED</span><span class="status-main">${types.join(' · ')}</span><small class="status-extra">${ws.length} SESSION${ws.length===1?'':'S'} LOGGED</small>`:`<span class="status-state pending">PENDING</span><span class="status-main">No session</span><small class="status-extra">Ready when you are</small>`;$('todayHabitCount').textContent=habits.total?habits.done+' / '+habits.total+' DONE':'NO HABITS YET';$('todayHabitProgress').style.width=habits.rate+'%';$('todayHabitCaption').textContent=habits.total?habits.rate+'% COMPLETED · OPEN HABITS ↗':'ADD YOUR FIRST HABIT ↗';$('quests').innerHTML=quests().map(q=>`<div class="quest ${q.ok?'done':''}"><div class="quest-mark">${q.ok?'🔥':'○'}</div><div class="quest-copy"><strong>${q.title}</strong><small>${q.desc}</small>${q.progress!==undefined?`<small class="quest-progress">${q.progress} / ${q.total} 완료</small>`:''}</div><span class="quest-reward">${q.ok?'완료':q.noBonus?'습관 보상 포함':'🔥 +'+q.xp+' XP'}</span></div>`).join('');renderWeight();renderActivityStreak();renderWeeklyMissions()}
 function renderWeight(){let logs=data.weightLogs.slice().sort((a,b)=>a.date.localeCompare(b.date)),last=logs.at(-1),first=logs[0];$('latestWeight').textContent=last?last.weight.toFixed(1)+' kg':'-- kg';$('weightChange').textContent=logs.length>1?((last.weight-first.weight>0?'+':'')+(last.weight-first.weight).toFixed(1)+' kg overall'):'No data';let a=logs.slice(-12),chart=$('weightChart');if(!a.length)chart.innerHTML='<div class="empty">Add your first weight record.</div>';else if(a.length===1)chart.innerHTML=`<div class="single-point"><i></i><strong>${a[0].weight.toFixed(1)} kg</strong><small>${dateLabel(a[0].date)}</small></div>`;else{let vals=a.map(x=>x.weight),lo=Math.min(...vals),hi=Math.max(...vals),range=Math.max(1,hi-lo),W=600,H=190,p=22,pts=a.map((x,i)=>({x:p+i*(W-2*p)/(a.length-1),y:123-(x.weight-lo)/range*100,...x}));chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Weight trend"><line x1="${p}" y1="145" x2="${W-p}" y2="145" class="chart-axis"/><polyline points="${pts.map(x=>x.x+','+x.y).join(' ')}" class="weight-line"/>${pts.map(x=>`<circle cx="${x.x}" cy="${x.y}" r="5" class="weight-dot"><title>${x.date}: ${x.weight} kg</title></circle><text x="${x.x}" y="${Math.max(12,x.y-10)}" class="weight-value" text-anchor="middle">${x.weight.toFixed(1)}</text><text x="${x.x}" y="184" class="weight-date" text-anchor="middle">${x.date.slice(5).replace('-','/')}</text>`).join('')}</svg>`} $('weightHistory').textContent=logs.slice(-4).reverse().map(x=>dateLabel(x.date)+' · '+x.weight.toFixed(1)+' kg').join('   /   ');$('weightDetail').innerHTML=logs.slice().reverse().map(x=>`<div class="record"><div class="record-head"><strong>${x.weight.toFixed(1)} kg</strong><small>${dateLabel(x.date)}</small><button class="delete" data-delete-weight="${x.date}">DELETE</button></div></div>`).join('')||'<div class="empty-state">No weight records yet.</div>';renderWeightGoal()}
 
 function addSet(w='',r=''){let n=$('sets').children.length+1,d=document.createElement('div');d.className='set-row';d.innerHTML=`<span>${n}</span><input type="number" min="0" step=".5" placeholder="KG" value="${w}"><input type="number" min="1" placeholder="REPS" value="${r}"><button type="button" class="remove-set">×</button>`;d.querySelector('button').onclick=()=>{d.remove();[...$('sets').children].forEach((x,i)=>x.firstElementChild.textContent=i+1)};$('sets').append(d)}
@@ -369,7 +332,7 @@ function exerciseCanonical(s){return String(s||'').normalize('NFKC').toLowerCase
 function renderExerciseSuggestions(){let box=$('exerciseSuggestions'),q=$('exercise').value.trim();if($('workoutType').value==='CARDIO'||!q){box.classList.add('hidden');box.innerHTML='';return}let names=exerciseMatches(q);box.innerHTML=names.map((name,i)=>`<button type="button" class="autocomplete-option" data-exercise-select="${i}">${name}</button>`).join('');box.classList.toggle('hidden',!names.length);box.dataset.names=JSON.stringify(names)}
 function renderDraft(){$('draftExercises').innerHTML=draft.map((e,i)=>{let meta=e.sets.length?e.sets.map(s=>s.weight+'kg × '+s.reps).join(' · '):[e.minutes?'TIME '+e.minutes+'분':'',e.distance?'DISTANCE '+e.distance+'km':'',e.pace?'PACE '+formatPace(e.pace):'',e.rounds?'CIRCUIT '+e.rounds+'라운드':''].filter(Boolean).join(' · ')||'기록 없음';return `<div class="draft-item"><div><strong>${e.name}</strong><small>${meta}${e.dropSet?' · 777 DROP SET':''}</small></div><button class="delete" data-remove-draft="${i}">REMOVE</button></div>`}).join('');$('draftCount').textContent=draft.length+' EXERCISE'+(draft.length===1?'':'S')+' READY'}
 function volume(w){const bwRows=(data.weightLogs||[]).filter(x=>x.date<=w.date&&(+x.weight||0)>0).sort((a,b)=>b.date.localeCompare(a.date)),bw=+(bwRows[0]?.weight||0);return (w.exercises||[]).reduce((n,e)=>{let name=String(e.name||'').toLowerCase(),isPull=/pull.?up|chin.?up|풀업|친업|턱걸이/.test(name);return n+(e.sets||[]).reduce((s,x)=>{let load=+x.weight||0,reps=+x.reps||0;if(!isPull)return s+load*reps;if(!bw)return s;let effective=/assist|assisted|보조/.test(name)?Math.max(0,bw-load):(load>0?bw+load:bw);return s+effective*reps},0)},0)}
-function activeDates(){return new Set([...data.workouts.map(w=>w.date),...data.meals.map(m=>m.date)].filter(Boolean))}
+function activeDates(){return new Set(data.workouts.map(w=>w.date).filter(Boolean))}
 function renderActivityStreak(){let active=activeDates(),d=new Date();d.setHours(12,0,0,0);let key=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,todayKey=key(d),streak=0,cursor=new Date(d);if(!active.has(todayKey))cursor.setDate(cursor.getDate()-1);while(active.has(key(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}let dates=[...active].sort(),longest=0,run=0,prev=null;for(let k of dates){let x=new Date(k+'T12:00:00');if(prev){let p=new Date(prev+'T12:00:00');p.setDate(p.getDate()+1);run=key(p)===k?run+1:1}else run=1;longest=Math.max(longest,run);prev=k}let monday=new Date(d);monday.setDate(d.getDate()-(d.getDay()+6)%7);let days=['MON','TUE','WED','THU','FRI','SAT','SUN'],week=days.map((label,i)=>{let x=new Date(monday);x.setDate(monday.getDate()+i);let k=key(x),on=active.has(k),future=k>todayKey;return `<div class="streak-day ${on?'done':''} ${k===todayKey?'today':''}"><small>${label}</small><span>${on?'✓':future?'·':'—'}</span></div>`}),weekCount=days.reduce((n,_,i)=>{let x=new Date(monday);x.setDate(monday.getDate()+i);return n+(key(x)<=todayKey&&active.has(key(x))?1:0)},0);$('streakCount').textContent=streak;$('streakWeek').innerHTML=week.join('');$('streakWeekCount').textContent=weekCount+' / 7 DAYS';$('streakLongest').textContent=longest+' DAYS'}
 function liftKey(name){const n=String(name||'').normalize('NFKC').toLowerCase().replace(/[\s_-]+/g,'');if(['benchpress','barbellbenchpress','bench','벤치프레스','벤치','바벨벤치프레스','플랫벤치프레스','벤치 프레스'].includes(n))return 'bench';if(['squat','backsquat','barbellbacksquat','스쿼트','백스쿼트','바벨스쿼트','바벨백스쿼트','스쿼트(바벨)'].includes(n))return 'squat';if(['deadlift','conventionaldeadlift','바벨데드리프트','데드리프트','컨벤셔널데드리프트','데드 리프트'].includes(n))return 'deadlift';return null}
 function renderExerciseGrowth(){let defs=[{key:'squat',name:'SQUAT'},{key:'bench',name:'BENCH PRESS'},{key:'deadlift',name:'DEADLIFT'}],best={};for(let w of data.workouts){for(let e of w.exercises||[]){let key=liftKey(e.name);if(!key||!e.sets?.length)continue;for(let s of e.sets){let weight=+s.weight||0,reps=+s.reps||0;if(weight<=0||reps<=0)continue;let old=best[key];if(!old||weight>old.weight||(weight===old.weight&&reps>old.reps))best[key]={weight,reps,oneRM:weight*(1+reps/30),date:w.date}}}}let total=defs.reduce((n,x)=>n+(best[x.key]?.weight||0),0),estimatedTotal=defs.reduce((n,x)=>n+(best[x.key]?.oneRM||0),0);$('exerciseGrowth').innerHTML=`<article class="total-strength"><small>3-LIFT TOTAL · ACTUAL BEST WEIGHTS</small><strong>${total.toLocaleString()} <i>KG</i></strong><span>BEST RECORDED WEIGHT · SQUAT + BENCH + DEADLIFT</span><div class="total-estimated"><small>ESTIMATED 1RM TOTAL</small><strong>${estimatedTotal.toFixed(1)} <i>KG</i></strong><span>SUM OF EACH LIFT'S BEST ESTIMATED 1RM</span></div></article>`+defs.map(x=>{let r=best[x.key];return `<article class="growth-card lift-card"><div class="growth-title"><strong>${x.name}</strong><span>${r?'RECORDED':'NO RECORD'}</span></div><div class="lift-main">${r?`${r.weight} <small>KG × ${r.reps} REPS</small>`:'—'}</div><div class="lift-estimate"><span>ESTIMATED 1RM</span><strong>${r?r.oneRM.toFixed(1)+' kg':'—'}</strong></div></article>`}).join('')}function renderCalendar(){let y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),map={};data.workouts.forEach(w=>(map[w.date]??=[]).push(w.type));$('calendarTitle').textContent=calMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});let cells=Array(first).fill('<span class="calendar-blank"></span>');for(let d=1;d<=days;d++){let date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,types=[...new Set(map[date]||[])];cells.push(`<button type="button" class="calendar-day ${date===($('workoutHistoryDate').value||today())?'selected':''} ${date===today()?'today':''}" data-calendar-date="${date}"><span>${d}</span><i class="calendar-dots">${types.map(t=>`<b style="background:${COLORS[t]}" title="${t}"></b>`).join('')}</i></button>`)}$('calendarGrid').innerHTML=cells.join('');if($('workoutSelectedDateLabel'))$('workoutSelectedDateLabel').textContent=dateLabel($('workoutHistoryDate').value||today())}
