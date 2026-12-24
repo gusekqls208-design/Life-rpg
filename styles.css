@@ -208,7 +208,8 @@ main{padding-bottom:14px}
 .report-switch button{font-size:12px}
 
 /* v13 · Premium rank progression, Habit Maker and running metrics */
-.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hidden{display:none!important}
 .tab{font-size:8px;letter-spacing:.55px}
 .home-rank{display:flex;align-items:center;gap:9px;margin-top:12px;padding:8px 10px;border:1px solid #34475c;border-radius:11px;background:linear-gradient(110deg,#182638,#0c141f)}
 .rank-mini-emblem{width:39px;height:43px;flex:none;filter:drop-shadow(0 3px 7px #0009)}
