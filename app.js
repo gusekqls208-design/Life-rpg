@@ -429,12 +429,13 @@ const BASIC_FOOD_DB=[
 {name:'된장찌개',aliases:['된장 찌개'],calories:46,carbs:4.44,protein:3.38,fat:1.63},
 {name:'비빔밥',aliases:[],calories:142,carbs:22.5,protein:4.47,fat:3.81},
 {name:'고등어',aliases:[],calories:205,carbs:0,protein:19.0,fat:13.9},
-{name:'새우',aliases:[],calories:99,carbs:0.2,protein:24.0,fat:0.3}
+{name:'새우',aliases:[],calories:99,carbs:0.2,protein:24.0,fat:0.3},
+{name:'기내식',aliases:['기내 식'],calories:396,carbs:48,protein:15,fat:16,baseAmount:1,unit:'개'}
 ];
 function basicFoodMatches(query){
  const q=query.toLocaleLowerCase('ko').replace(/\s+/g,'');
  return BASIC_FOOD_DB.map(f=>{const names=[f.name,...(f.aliases||[])],match=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'')===q),prefix=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'').startsWith(q)),contains=names.some(x=>x.toLocaleLowerCase('ko').replace(/\s+/g,'').includes(q));return {...f,match,prefix,contains}})
- .filter(f=>f.contains).sort((a,b)=>(b.match-a.match)||(b.prefix-a.prefix)).map(({match,prefix,contains,...f})=>({...f,baseAmount:100,unit:'g',source:'기본 음식 DB',foodKind:'basic',brand:'',id:'basic-'+f.name}));
+ .filter(f=>f.contains).sort((a,b)=>(b.match-a.match)||(b.prefix-a.prefix)).map(({match,prefix,contains,...f})=>({...f,baseAmount:f.baseAmount??100,unit:f.unit??'g',source:'기본 음식 DB',foodKind:'basic',brand:'',id:'basic-'+f.name}));
 }
 function classifyFoodSearchItem(food,query){
  // 출처별 DB 구분을 그대로 사용한다. 이름이나 제조사 유무로 임의 분류하지 않는다.
